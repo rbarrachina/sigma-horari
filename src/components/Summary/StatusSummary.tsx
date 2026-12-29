@@ -148,6 +148,8 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
       icon: Plane,
       iconClassName: 'text-[hsl(var(--status-vacation))]',
       value: vacationValue,
+      balance: remainingVacationDays + " dies",
+      pending: pendingVacationDays ? pendingVacationDays + ' dies per aprovar' : '',
       unit: '',
       detail: `${config.usedVacationDays} aprovats de ${config.totalVacationDays} dies`
         + (pendingVacationDays > 0 ? ` · ${pendingVacationDays} per aprovar` : ''),
@@ -159,6 +161,8 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
       icon: Clock,
       iconClassName: 'text-primary',
       value: apValue,
+      balance: formatDuration(remainingAPHours),
+      pending: pendingAPHours ? formatDuration(pendingAPHours) + ' per aprovar' : '',
       unit: '',
       detail: `${formatDuration(approvedAPHours)} aprovades de ${formatDuration(config.totalAPHours)}`
         + (pendingAPHours > 0 ? ` · ${formatDuration(pendingAPHours)} per aprovar` : ''),
@@ -170,6 +174,8 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
       icon: Sparkles,
       iconClassName: 'text-[hsl(var(--status-complete))]',
       value: flexValue,
+      balance: formatDuration(remainingFlexHours),
+      pending: pendingFlexHours ? formatDuration(pendingFlexHours) + ' per aprovar' : '',
       unit: '',
       detail: `${formatDuration(approvedFlexHours)} aprovades de ${formatDuration(config.flexibilityHours)}`
         + (pendingFlexHours > 0 ? ` · ${formatDuration(pendingFlexHours)} per aprovar` : ''),
@@ -367,15 +373,6 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
       </DialogContent>
     </Dialog>
   );
-  const otherCompactContent = (
-    <div className="flex items-center gap-2 rounded-lg border border-border bg-card/60 px-3 py-2 shadow-sm">
-      <NotebookText className="w-4 h-4 text-orange-500" />
-      <span className="text-sm font-medium text-foreground">Altres</span>
-      {hasOtherNotes && (
-        <span className="text-xs font-medium text-muted-foreground">(notes)</span>
-      )}
-    </div>
-  );
   const pending = absenceEntries.filter(({ day, absence }) => visibleCarryover &&
     (absence.sourceYear ?? Number(day.date.slice(0, 4))) === visibleCarryover.year &&
     absence.requestStatus === 'pendent' && ['assumpte_propi', 'flexibilitat'].includes(absence.type));
@@ -431,78 +428,36 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
         {flexDialog}
         {otherDialog}
         {carryoverDialog}
-        <div className="flex flex-wrap items-center gap-3">
-          {visibleCarryover && (
-            <button
-              type="button"
-              onClick={() => setCarryoverDialogOpen(true)}
-              className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <History className="h-4 w-4 text-amber-600" />
-              <span className="font-medium">Romanent {visibleCarryover.year}</span>
-            </button>
-          )}
-          {summaryItems.map((item) => {
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1.2fr_1.25fr_auto]">
+          {summaryItems.map(item => {
             const Icon = item.icon;
-            const content = (
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-card/60 px-3 py-2 shadow-sm">
-                <div className="flex items-center gap-2">
-                  <Icon className={`w-4 h-4 ${item.iconClassName}`} />
-                  <span className="text-sm font-medium text-foreground">{item.label}</span>
-                </div>
-                <div className="text-sm font-semibold text-foreground">
-                  {item.value}
-                  {item.unit && (
-                    <span className="text-xs font-normal text-muted-foreground"> {item.unit}</span>
-                  )}
-                </div>
-              </div>
+            const open = { vacances: setVacationDialogOpen, ap: setApDialogOpen, fx: setFlexDialogOpen }[item.key];
+            return (
+              <button key={item.key} type="button" onClick={() => open(true)}
+                className="flex min-w-0 flex-col items-start rounded-lg border bg-card px-3 py-2 text-left shadow-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+                <span className="flex items-center gap-1.5 text-sm font-medium leading-tight">
+                  <Icon className={'h-4 w-4 shrink-0 ' + item.iconClassName} />
+                  {item.label}
+                </span>
+                <span className="mt-1 text-base font-semibold leading-tight tabular-nums">{item.balance}</span>
+                {item.pending && <span className="mt-0.5 text-xs text-muted-foreground">{item.pending}</span>}
+              </button>
             );
-            if (item.key === 'vacances') {
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setVacationDialogOpen(true)}
-                  className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {content}
-                </button>
-              );
-            }
-            if (item.key === 'ap') {
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setApDialogOpen(true)}
-                  className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {content}
-                </button>
-              );
-            }
-            if (item.key === 'fx') {
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setFlexDialogOpen(true)}
-                  className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {content}
-                </button>
-              );
-            }
-            return <div key={item.key}>{content}</div>;
           })}
-          <button
-            type="button"
-            onClick={openOtherDialog}
-            className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            {otherCompactContent}
-          </button>
+          <div className="flex flex-col justify-center gap-2">
+            {visibleCarryover && (
+              <button type="button" onClick={() => setCarryoverDialogOpen(true)}
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2 py-2 text-sm font-medium text-amber-950 shadow-sm focus-visible:ring-2 focus-visible:ring-ring">
+                <History className="h-4 w-4 shrink-0" />
+                Romanent {visibleCarryover.year}
+              </button>
+            )}
+            <button type="button" onClick={openOtherDialog}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border bg-card px-2 py-2 text-sm font-medium shadow-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+              <NotebookText className="h-4 w-4 shrink-0 text-orange-500" />
+              <span>Altres{hasOtherNotes && <span className="text-xs text-muted-foreground"> (notes)</span>}</span>
+            </button>
+          </div>
         </div>
       </>
     );
