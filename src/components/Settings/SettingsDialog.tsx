@@ -11,7 +11,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { UserConfig, DayType, SchedulePeriod, ScheduleType } from '@/types';
 import { APP_INFO, DAYS_OF_WEEK, DAY_NAMES_CA, MONTH_NAMES_CA, SCHEDULE_HOURS } from '@/lib/constants';
 import { format, parseISO, eachDayOfInterval, isWithinInterval, endOfMonth } from 'date-fns';
-import { exportAllData, importAllData, resetAllData, type ExportData } from '@/lib/storage';
+import { exportAllData, importAllData, resetAllData } from '@/lib/storage';
 import { safeValidateExportData, MAX_IMPORT_FILE_SIZE } from '@/lib/validation';
 import { toast } from 'sonner';
 
@@ -36,7 +36,7 @@ interface SettingsDialogProps {
   open: boolean;
   config: UserConfig;
   onClose: () => void;
-  onSave: (config: UserConfig) => void;
+  onSave: (config: UserConfig) => boolean;
   onDataReset?: () => void;
   onboardingStep?: number;
   onOnboardingStepChange?: (step: number) => void;
@@ -166,7 +166,7 @@ export function SettingsDialog({
       toast.error(`Falten ${scheduleValidation.missingDays} dies per definir`);
       return;
     }
-    onSave({ ...localConfig, schedulePeriods: sortedSchedulePeriods });
+    if (!onSave({ ...localConfig, schedulePeriods: sortedSchedulePeriods })) return;
     if (isOnboarding) {
       if (onboardingStep < 3) {
         onOnboardingStepChange?.(onboardingStep + 1);
@@ -287,7 +287,13 @@ export function SettingsDialog({
   );
 
   const handleExport = () => {
-    const data = exportAllData();
+    let data;
+    try {
+      data = exportAllData();
+    } catch {
+      toast.error('No s’ha pogut generar la còpia de seguretat.');
+      return;
+    }
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -326,8 +332,8 @@ export function SettingsDialog({
           return;
         }
         
-        // Data is now validated, safe to import
-        if (importAllData(validationResult.data as ExportData)) {
+        if (!window.confirm('Vols substituir tots els anys per les dades de la còpia?')) return;
+        if (importAllData(validationResult.data)) {
           toast.success('Dades importades correctament. Recarregant...');
           setTimeout(() => window.location.reload(), 1000);
         } else {
@@ -365,12 +371,12 @@ export function SettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl">Configuració</DialogTitle>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={value => setActiveTab(value as SettingsTab)} className="w-full">
           <TabsList
             className="grid w-full"
             style={{ gridTemplateColumns: `repeat(${visibleTabs.length}, minmax(0, 1fr))` }}
@@ -659,7 +665,7 @@ export function SettingsDialog({
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Exportar dades</h3>
               <p className="text-sm text-muted-foreground">
-                Descarrega totes les dades en un fitxer JSON per fer còpia de seguretat.
+                Descarrega les dades de tots els anys en un fitxer JSON per fer còpia de seguretat.
               </p>
               <Button onClick={handleExport} className="w-full">
                 <Download className="w-4 h-4 mr-2" />
@@ -670,7 +676,7 @@ export function SettingsDialog({
             <div className="border-t pt-4 space-y-4">
               <h3 className="text-lg font-semibold">Importar dades</h3>
               <p className="text-sm text-muted-foreground">
-                Carrega un fitxer JSON exportat anteriorment (màxim 5MB). Això sobreescriurà les dades actuals.
+                Carrega un fitxer JSON exportat anteriorment (màxim 5MB). Això substituirà les dades de tots els anys.
               </p>
               <input
                 ref={fileInputRef}

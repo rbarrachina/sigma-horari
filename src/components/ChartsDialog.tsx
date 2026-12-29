@@ -15,6 +15,7 @@ import { getAppDate } from '@/lib/appDate';
 
 interface ChartsDialogProps {
   open: boolean;
+  onWrapped?: () => void;
   config: UserConfig;
   daysData: Record<string, DayData>;
   onClose: () => void;
@@ -189,7 +190,7 @@ type DistributionItem = {
   fill: string;
 };
 
-export function ChartsDialog({ open, config, daysData, onClose }: ChartsDialogProps) {
+export function ChartsDialog({ onWrapped, open, config, daysData, onClose }: ChartsDialogProps) {
   const [distributionMode, setDistributionMode] = useState<DistributionMode>('days');
   const monthlyBalance = useMemo(() => calculateMonthlyBalance(config, daysData, getAppDate()), [config, daysData]);
 
@@ -375,6 +376,7 @@ export function ChartsDialog({ open, config, daysData, onClose }: ChartsDialogPr
       <DialogContent className="top-10 translate-y-0 sm:top-16 sm:max-w-4xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl">Gràfics</DialogTitle>
+          {onWrapped && <button className="wr-trigger self-start" onClick={onWrapped}>Veure el Wrapped {config.calendarYear}</button>}
         </DialogHeader>
 
         <Tabs defaultValue="monthly-balance" className="space-y-4">

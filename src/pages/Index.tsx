@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Wrapped } from '@/components/Wrapped';
+import { canWrap } from '@/lib/wrapped';
 import { Header } from '@/components/Header';
 import { CalendarGrid } from '@/components/Calendar/CalendarGrid';
 import { SettingsDialog, type SettingsTab } from '@/components/Settings/SettingsDialog';
 import { ChartsDialog } from '@/components/ChartsDialog';
 import { useTimeTracking } from '@/hooks/useTimeTracking';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { APP_INFO, RELEASE_NOTES } from '@/lib/constants';
@@ -25,7 +26,8 @@ import { isAnnualRolloverDue } from '@/lib/annualRollover';
 import { shouldShowReleaseNotes } from '@/lib/releaseNotes';
 
 const Index = () => {
-  const { config, daysData, isLoading, updateConfig, updateDayData, applyAnnualRollover, saveManualWeeklySummary } = useTimeTracking();
+  const { config, daysData, book, selectYear, updateConfig, updateDayData, applyAnnualRollover, saveManualWeeklySummary } = useTimeTracking();
+  const [wrappedOpen, setWrappedOpen] = useState(false);
   const [chartsOpen, setChartsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [onboardingStep, setOnboardingStep] = useState(0);
@@ -36,16 +38,35 @@ const Index = () => {
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>('personal');
   const [showAnnualRollover, setShowAnnualRollover] = useState(false);
   const [displayedDate, setDisplayedDate] = useState<Date>(getAppDate());
-  const initialSetupSessionRef = useRef(false);
-  const today = getAppDate();
+
+  const [today, setToday] = useState(getAppDate);
+  const [preparing, setPreparing] = useState(false);
+  const [requestedDate, setRequestedDate] = useState<Date | null>(null);
+  const active = book.calendars[book.activeYear];
+  const due = isAnnualRolloverDue(active, today);
+  const targetYear = preparing ? book.activeYear + 1 : today.getFullYear();
+  const canPrepare = today.getMonth() === 11 && today.getFullYear() === book.activeYear
+    && !book.calendars[book.activeYear + 1];
+  useEffect(() => {
+    const refresh = () => setToday(previous => {
+      const now = getAppDate();
+      return now.toDateString() === previous.toDateString() ? previous : now;
+    });
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+  const showWrapped = !onboardingStep && canWrap(config.calendarYear, today);
   const simulatedDate = getSimulatedDate();
   const isOnboarding = onboardingStep > 0;
 
   useEffect(() => {
-    if (isLoading) return;
     const storedStep = getOnboardingStep();
-    const initialSetup = !hasStoredUserConfig() || storedStep > 0 || initialSetupSessionRef.current;
-    if (initialSetup) initialSetupSessionRef.current = true;
+    const initialSetup = !hasStoredUserConfig() || storedStep > 0;
+
     let nextStep = storedStep;
     if (!hasStoredUserConfig() && storedStep === 0) {
       nextStep = 1;
@@ -67,10 +88,11 @@ const Index = () => {
       setPendingBackupReminderYear(now.getFullYear());
     }
     setStartupChecked(true);
-    if (!initialSetup && hasStoredUserConfig() && getOnboardingStep() === 0 && isAnnualRolloverDue(config, getAppDate())) {
+    if (!initialSetup && due) {
+      setPreparing(false);
       setShowAnnualRollover(true);
     }
-  }, [isLoading, config]);
+  }, [due]);
 
   useEffect(() => {
     if (onboardingStep > 0) {
@@ -128,17 +150,6 @@ const Index = () => {
     setSettingsOpen(true);
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <div className="container mx-auto px-4 py-6 space-y-6">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-[500px]" />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-background">
       {simulatedDate && (
@@ -146,7 +157,20 @@ const Index = () => {
           Mode de proves — data simulada: {simulatedDate}
         </div>
       )}
+      {wrappedOpen && <Wrapped today={today} config={config} daysData={daysData} onClose={() => setWrappedOpen(false)} />}
       <Header
+        onWrapped={showWrapped ? () => setWrappedOpen(true) : undefined}
+        activeYear={book.activeYear}
+        years={Object.keys(book.calendars).map(Number)}
+        onYearChange={selectYear}
+        onOpenDay={date => {
+          selectYear(date.getFullYear());
+          setRequestedDate(date);
+        }}
+        onPrepare={canPrepare && !isOnboarding ? () => {
+          setPreparing(true);
+          setShowAnnualRollover(true);
+        } : undefined}
         config={config}
         daysData={daysData}
         onConfigUpdate={updateConfig}
@@ -159,6 +183,17 @@ const Index = () => {
       />
       
       <main className="container mx-auto px-4 py-6 space-y-6">
+        {due && !isOnboarding && (
+          <Button onClick={() => { setPreparing(false); setShowAnnualRollover(true); }}>
+            Completar el canvi al {today.getFullYear()}
+          </Button>
+        )}
+        {config.calendarYear !== book.activeYear && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted px-4 py-2 text-sm">
+            {config.calendarYear < book.activeYear ? 'Estàs consultant un any anterior' : 'Estàs preparant el calendari'} · {config.calendarYear}
+            <Button size="sm" variant="outline" onClick={() => selectYear(book.activeYear)}>Tornar al {book.activeYear}</Button>
+          </div>
+        )}
         {isOnboarding ? (
           <div className="rounded-lg border border-dashed border-muted-foreground/40 bg-muted/30 p-8 text-center text-muted-foreground">
             <h2 className="text-lg font-semibold text-foreground">Completa la configuració inicial</h2>
@@ -168,6 +203,10 @@ const Index = () => {
           </div>
         ) : (
           <CalendarGrid
+            key={config.calendarYear}
+            requestedDate={requestedDate}
+            onRequestedDateHandled={() => setRequestedDate(null)}
+            onNextYear={book.calendars[config.calendarYear + 1] ? () => selectYear(config.calendarYear + 1) : undefined}
             daysData={daysData}
             config={config}
             onDayUpdate={updateDayData}
@@ -238,6 +277,7 @@ const Index = () => {
       />
 
       <ChartsDialog
+        onWrapped={showWrapped ? () => { setChartsOpen(false); setWrappedOpen(true); } : undefined}
         open={chartsOpen}
         config={config}
         daysData={daysData}
@@ -245,15 +285,19 @@ const Index = () => {
       />
 
       <AnnualRolloverDialog
-        open={showAnnualRollover}
-        config={config}
+        open={showAnnualRollover && !showReleaseNotes && !settingsOpen && !showBackupReminder}
+        config={active}
+        targetYear={targetYear}
+        prepared={book.calendars[targetYear]}
+        preparing={preparing}
         daysData={daysData}
         today={today}
         onCancel={() => setShowAnnualRollover(false)}
-        onComplete={(nextConfig, nextDaysData) => {
-          applyAnnualRollover(nextConfig, nextDaysData);
+        onComplete={nextConfig => {
+          if (!applyAnnualRollover(nextConfig, !preparing)) return;
           setShowAnnualRollover(false);
-          setSettingsInitialTab('holidays');
+          if (book.calendars[targetYear]) return;
+          setSettingsInitialTab('schedule');
           setSettingsOpen(true);
         }}
       />

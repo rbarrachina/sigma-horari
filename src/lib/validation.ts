@@ -107,12 +107,21 @@ const DaysDataSchema = z.record(
 );
 
 // Main ExportData schema
-export const ExportDataSchema = z.object({
+const LegacySchema = z.object({
   config: UserConfigSchema,
   daysData: DaysDataSchema,
   exportDate: z.string(),
   version: z.string().max(20),
 });
+
+const BookSchema = LegacySchema.omit({ config: true }).extend({
+  activeYear: z.number().int().min(1900).max(2200),
+  calendars: z.record(z.string().regex(/^\d{4}$/), UserConfigSchema),
+}).refine(book => !!book.calendars[book.activeYear] &&
+  Object.entries(book.calendars).every(([year, config]) => Number(year) === config.calendarYear),
+  'Calendari actiu o anys incorrectes');
+export const ExportDataSchema = z.union([BookSchema, LegacySchema]).refine(data =>
+  Object.entries(data.daysData).every(([date, day]) => day.date === date), 'Dates incoherents');
 
 export type ValidatedExportData = z.infer<typeof ExportDataSchema>;
 

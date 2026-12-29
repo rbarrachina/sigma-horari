@@ -12,18 +12,21 @@ import { hasAbsence } from '@/lib/absences';
 import { getAppDate } from '@/lib/appDate';
 
 interface CalendarGridProps {
+  requestedDate?: Date;
+  onRequestedDateHandled?: () => void;
+  onNextYear?: () => void;
   daysData: Record<string, DayData>;
   config: UserConfig;
-  onDayUpdate: (dayData: DayData) => void;
+  onDayUpdate: (dayData: DayData) => boolean;
   onDisplayedDateChange?: (date: Date) => void;
   onManualWeeklySummarySave: (summary: ManualWeeklySummary | null, weekStart: Date) => void;
 }
 
-export function CalendarGrid({ daysData, config, onDayUpdate, onDisplayedDateChange, onManualWeeklySummarySave }: CalendarGridProps) {
+export function CalendarGrid({ requestedDate, onRequestedDateHandled, onNextYear, daysData, config, onDayUpdate, onDisplayedDateChange, onManualWeeklySummarySave }: CalendarGridProps) {
   const getInitialDate = (year: number) => {
     const today = getAppDate();
     const isInVisibleRange = today.getFullYear() === year
-      || (today.getFullYear() === year + 1 && today.getMonth() === 0);
+      || (!onNextYear && today.getFullYear() === year + 1 && today.getMonth() === 0);
     return isInVisibleRange ? today : new Date(year, 0, 1);
   };
 
@@ -32,13 +35,18 @@ export function CalendarGrid({ daysData, config, onDayUpdate, onDisplayedDateCha
   const [selectedWeek, setSelectedWeek] = useState<{ start: Date; end: Date } | null>(null);
   const calendarYear = config.calendarYear;
 
-  useEffect(() => {
-    setCurrentDate(getInitialDate(calendarYear));
-  }, [calendarYear]);
 
   useEffect(() => {
     onDisplayedDateChange?.(currentDate);
   }, [currentDate, onDisplayedDateChange]);
+
+  useEffect(() => {
+    if (requestedDate) {
+      setCurrentDate(requestedDate);
+      setSelectedDate(requestedDate);
+      onRequestedDateHandled?.();
+    }
+  }, [requestedDate, onRequestedDateHandled]);
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -64,6 +72,7 @@ export function CalendarGrid({ daysData, config, onDayUpdate, onDisplayedDateCha
 
   const goToNextMonth = () => {
     const newDate = addMonths(currentDate, 1);
+    if (newDate.getFullYear() > calendarYear && onNextYear) return onNextYear();
     if (isInEditableCalendarRange(newDate)) {
       setCurrentDate(newDate);
     }
@@ -153,7 +162,7 @@ export function CalendarGrid({ daysData, config, onDayUpdate, onDisplayedDateCha
                     isReadOnly={isTransitionDay}
                     isToday={isToday(day)}
                     hasManualWeeklySummary={hasManualWeeklySummary}
-                    onClick={() => setSelectedDate(day)}
+                    onClick={() => day.getFullYear() > calendarYear && onNextYear ? onNextYear() : setSelectedDate(day)}
                   />
                 );
               })}

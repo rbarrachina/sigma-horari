@@ -19,7 +19,7 @@ interface CalendarDayProps {
 
 export function CalendarDay({ date, dayData, config, isCurrentMonth, isInCalendarYear, isReadOnly = false, isToday, hasManualWeeklySummary, onClick }: CalendarDayProps) {
   const weekend = isWeekend(date);
-  const holiday = isHoliday(date, config.holidays);
+  const holiday = isHoliday(date, config.adjacentCalendars?.[date.getFullYear()]?.holidays ?? config.holidays);
   const dateStr = format(date, 'yyyy-MM-dd');
   
   const getStatusColor = () => {

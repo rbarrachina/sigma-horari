@@ -41,6 +41,20 @@ Aplicació **operativa** amb configuració inicial guiada i calendari interactiu
 
 ---
 
+## Versió 2.0 · Calendari plurianual
+
+Durant el desembre, tria **+ Crear** al selector d’anys per preparar l’any següent. Revisa els períodes horaris i els festius variables i locals. El calendari actual continuarà actiu fins que confirmis el canvi amb la còpia obligatòria. Si prefereixes esperar, l’assistent et permetrà crear el calendari al gener.
+
+Pots consultar i editar els anys anteriors amb confirmació. Cada absència de gener té una data i un any d’imputació. Les hores pendents ja resten del saldo disponible. A **Romanent** pots obrir les sol·licituds pendents i gestionar-les.
+
+La còpia JSON inclou tots els anys. Importar una còpia substitueix tot l’històric. Les dades de la versió 1.8 es converteixen en obrir l’aplicació o importar una còpia. Només es poden recuperar els registres que contingui la còpia.
+
+### Σ Wrapped
+
+A partir del 15 de desembre, obre **Wrapped** des de la capçalera o des de **Gràfics**. Per veure un any anterior, tria’l al selector. El resum de l’any en curs és provisional. Pots pausar la reproducció, avançar o retrocedir amb les fletxes, lliscar el dit i descarregar la targeta final en PNG.
+
+Les hores sumen els torns complets dels dies laborables, sense afegir els permisos. Cada resum manual substitueix els torns de la setmana i es compta el divendres. Les estadístiques d’entrada i sortida requereixen fitxatges diaris. La distribució del teletreball es basa en l’horari configurat. La targeta inclou el nom i els totals, sense notes ni dates de permisos.
+
 ## 🆕 Versió 1.8
 
 La versió **1.8** incorpora un procés guiat per preparar l’any següent i permet introduir el còmput d’hores directament per setmana.
@@ -122,8 +136,9 @@ Les dades horàries no s’envien a cap servidor. El desplegament de Vercel util
 
 Claus utilitzades:
 
-- `control-horari-config`
-- `control-horari-days`
+- `control-horari-v2` amb l’any actiu, les configuracions i les referències als registres
+- `control-horari-v2-days-AAAA-a` o `-b` per als registres diaris
+- `control-horari-config` i `control-horari-days` com a còpia original de la migració
 - `control-horari-onboarding-step`
 
 ### Què implica això?
