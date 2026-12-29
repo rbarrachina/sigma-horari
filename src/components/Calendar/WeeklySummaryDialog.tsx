@@ -88,7 +88,7 @@ export function WeeklySummaryDialog({
   let totalWorked = 0;
 
   for (const day of days) {
-    if (isWeekend(day) || isHoliday(day, config.holidays)) continue;
+    if (isWeekend(day) || isHoliday(day, config.adjacentCalendars?.[day.getFullYear()]?.holidays ?? config.holidays)) continue;
     
     const dateStr = format(day, 'yyyy-MM-dd');
     const dayData = daysData[dateStr];
@@ -261,7 +261,7 @@ export function WeeklySummaryDialog({
             
             const dateStr = format(day, 'yyyy-MM-dd');
             const dayData = daysData[dateStr];
-            const holiday = isHoliday(day, config.holidays);
+            const holiday = isHoliday(day, config.adjacentCalendars?.[day.getFullYear()]?.holidays ?? config.holidays);
             const dayType = getDayTypeForDate(day, config);
             const theoretical = getTheoreticalHoursForDate(day, config);
             const baseWorked = calculateDayWorkedHours(dayData);

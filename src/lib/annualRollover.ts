@@ -1,14 +1,15 @@
 import { format, startOfWeek } from 'date-fns';
+import { getDayAbsences } from './absences';
 import type { AnnualArchive, DayData, SchedulePeriod, UserConfig } from '@/types';
 
 export function isAnnualRolloverDue(config: UserConfig, today: Date): boolean {
   return today.getFullYear() > config.calendarYear;
 }
 
-export function isCarryoverSelectable(sourceYear: number, absenceDate: Date): boolean {
+export function isCarryoverSelectable(sourceYear: number, absenceDate: Date, type: 'assumpte_propi' | 'flexibilitat' = 'flexibilitat'): boolean {
   return absenceDate.getFullYear() === sourceYear + 1
     && absenceDate.getMonth() === 0
-    && absenceDate.getDate() <= 15;
+    && (type === 'assumpte_propi' || absenceDate.getDate() <= 15);
 }
 
 export function isCarryoverSummaryVisible(sourceYear: number, today: Date): boolean {
@@ -26,7 +27,9 @@ function shiftPeriods(periods: SchedulePeriod[], targetYear: number): SchedulePe
   return periods.map((period, index) => ({
     ...period,
     id: `annual-${targetYear}-${index + 1}`,
-    startDate: shiftDate(period.startDate, targetYear),
+    startDate: index && periods[index - 1].endDate.endsWith('02-28') && period.startDate.endsWith('03-01')
+      ? format(new Date(targetYear, 1, 29), 'yyyy-MM-dd')
+      : shiftDate(period.startDate, targetYear),
     endDate: shiftDate(period.endDate, targetYear),
   }));
 }
@@ -85,6 +88,7 @@ export function createNextYearConfig(
   return {
     ...config,
     calendarYear: targetYear,
+    otherNotes: '',
     totalVacationDays: totals.totalVacationDays,
     usedVacationDays: 0,
     totalAPHours: totals.totalAPHours,
@@ -92,7 +96,8 @@ export function createNextYearConfig(
     flexibilityHours: 0,
     usedFlexHours: 0,
     schedulePeriods: shiftPeriods(config.schedulePeriods, targetYear),
-    holidays: getFixedCataloniaHolidays(targetYear),
+    holidays: [...new Set([...getFixedCataloniaHolidays(targetYear),
+      ...config.holidays.filter(date => date.startsWith(targetYear + '-'))])].sort(),
     manualWeeklySummaries: transitionSummary
       ? { [transitionWeekStart]: transitionSummary }
       : {},
@@ -109,31 +114,11 @@ export function markJanuaryCarryovers(
     if (!date.startsWith(prefix)) return [date, day];
     return [date, {
       ...day,
-      absences: day.absences?.map(absence =>
+      absences: getDayAbsences(day).map(absence =>
         (absence.type === 'assumpte_propi' || absence.type === 'flexibilitat')
-          ? { ...absence, sourceYear }
+          ? { ...absence, sourceYear: absence.sourceYear ?? sourceYear }
           : absence
       ),
     }];
-  }));
-}
-
-export function prepareDaysForNewYear(
-  daysData: Record<string, DayData>,
-  sourceYear: number,
-  targetYear: number,
-): Record<string, DayData> {
-  const markedDays = markJanuaryCarryovers(daysData, sourceYear);
-  const transitionWeekStart = format(
-    startOfWeek(new Date(targetYear, 0, 1), { weekStartsOn: 1 }),
-    'yyyy-MM-dd'
-  );
-  return Object.fromEntries(Object.entries(markedDays).filter(([date]) => {
-    const year = Number(date.slice(0, 4));
-    const month = Number(date.slice(5, 7));
-    const isPreviousYearTransitionDay = year === sourceYear && date >= transitionWeekStart;
-    return isPreviousYearTransitionDay
-      || year === targetYear
-      || (year === targetYear + 1 && month === 1);
   }));
 }

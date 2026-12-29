@@ -16,6 +16,20 @@ import {
 } from './timeCalculations';
 import { hasAbsence } from './absences';
 
+export function lastPresence(weekStart: Date, daysData: Record<string, DayData>, config: UserConfig) {
+  const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
+  return eachDayOfInterval({ start: weekStart, end: weekEnd })
+    .filter((day) => {
+      if (isWeekend(day) || isHoliday(day, config.adjacentCalendars?.[day.getFullYear()]?.holidays ?? config.holidays)) return false;
+
+      const dayData = daysData[format(day, 'yyyy-MM-dd')];
+      if (hasAbsence(dayData, 'vacances')) return false;
+
+      return (dayData?.dayType ?? getDayTypeForDate(day, config)) === 'presencial';
+    })
+    .at(-1);
+}
+
 export function calculateMonthlyFlexibility(
   year: number,
   daysData: Record<string, DayData>,
@@ -33,18 +47,7 @@ export function calculateMonthlyFlexibility(
     weekStart <= yearEnd && weekStart <= normalizedToday;
     weekStart = addWeeks(weekStart, 1)
   ) {
-    const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-    const lastComputablePresenceDay = eachDayOfInterval({ start: weekStart, end: weekEnd })
-      .filter((day) => {
-        if (isWeekend(day) || isHoliday(day, config.holidays)) return false;
-
-        const dayData = daysData[format(day, 'yyyy-MM-dd')];
-        if (hasAbsence(dayData, 'vacances')) return false;
-
-        return (dayData?.dayType ?? getDayTypeForDate(day, config)) === 'presencial';
-      })
-      .at(-1);
-
+    const lastComputablePresenceDay = lastPresence(weekStart, daysData, config);
     if (
       !lastComputablePresenceDay
       || lastComputablePresenceDay > normalizedToday

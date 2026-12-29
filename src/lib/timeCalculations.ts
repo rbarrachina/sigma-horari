@@ -67,6 +67,7 @@ export function getScheduleTypeForDate(date: Date, config: UserConfig): Schedule
 }
 
 export function getTheoreticalHoursForDate(date: Date, config: UserConfig): number {
+  config = config.adjacentCalendars?.[date.getFullYear()] ?? config;
   const dayKey = getDayOfWeekKey(date);
   if (!dayKey) return 0; // Weekend
 
@@ -80,6 +81,7 @@ export function getTheoreticalHoursForDate(date: Date, config: UserConfig): numb
 }
 
 export function getDayTypeForDate(date: Date, config: UserConfig): 'presencial' | 'teletreball' {
+  config = config.adjacentCalendars?.[date.getFullYear()] ?? config;
   const dayKey = getDayOfWeekKey(date);
   if (!dayKey) return 'presencial';
   return config.weeklyConfig[dayKey].dayType;
@@ -126,7 +128,7 @@ export function calculateWeeklySummary(
     const dateStr = format(day, 'yyyy-MM-dd');
     const dayData = daysData[dateStr];
     
-    if (isWeekend(day) || isHoliday(day, config.holidays)) {
+    if (isWeekend(day) || isHoliday(day, config.adjacentCalendars?.[day.getFullYear()]?.holidays ?? config.holidays)) {
       return;
     }
     

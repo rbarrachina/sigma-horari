@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAnnualArchive, createNextYearConfig, getFixedCataloniaHolidays, isAnnualRolloverDue, isCarryoverSelectable, isCarryoverSummaryVisible, prepareDaysForNewYear } from './annualRollover';
+import { createAnnualArchive, createNextYearConfig, getFixedCataloniaHolidays, isAnnualRolloverDue, isCarryoverSelectable, isCarryoverSummaryVisible, markJanuaryCarryovers } from './annualRollover';
 import { DEFAULT_USER_CONFIG } from './constants';
 
 describe('annual rollover dates', () => {
@@ -31,12 +31,12 @@ describe('annual rollover dates', () => {
     expect(archive.transferredAPHours).toBe(6);
   });
 
-  it('removes old daily records but keeps days relevant to the new calendar', () => {
+  it('retains history when assigning previously booked January entries', () => {
     const makeDay = (date: string) => ({
       date, startTime: null, endTime: null, dayType: 'presencial' as const,
       dayStatus: 'laboral' as const, requestStatus: null,
     });
-    const prepared = prepareDaysForNewYear({
+    const prepared = markJanuaryCarryovers({
       '2026-12-27': makeDay('2026-12-27'),
       '2026-12-28': makeDay('2026-12-28'),
       '2026-12-31': makeDay('2026-12-31'),
@@ -48,9 +48,9 @@ describe('annual rollover dates', () => {
       '2027-03-01': makeDay('2027-03-01'),
       '2028-01-05': makeDay('2028-01-05'),
       '2028-02-01': makeDay('2028-02-01'),
-    }, 2026, 2027);
+    }, 2026);
 
-    expect(Object.keys(prepared)).toEqual(['2026-12-28', '2026-12-31', '2027-01-10', '2027-03-01', '2028-01-05']);
+    expect(Object.keys(prepared)).toEqual(['2026-12-27', '2026-12-28', '2026-12-31', '2027-01-10', '2027-03-01', '2028-01-05', '2028-02-01']);
     expect(prepared['2027-01-10'].absences?.[0].sourceYear).toBe(2026);
   });
 
@@ -110,7 +110,7 @@ describe('annual rollover dates', () => {
       totalVacationDays: 25,
       totalAPHours: 90,
     }, new Date(2027, 0, 8), januaryDays);
-    const prepared = prepareDaysForNewYear(januaryDays, 2026, 2027);
+    const prepared = markJanuaryCarryovers(januaryDays, 2026);
     const archive = next.annualArchives?.find(item => item.year === 2026);
 
     expect(next.usedAPHours).toBe(0);

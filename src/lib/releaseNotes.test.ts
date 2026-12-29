@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { APP_INFO, RELEASE_NOTES } from './constants';
 import { shouldShowReleaseNotes } from './releaseNotes';
 
-describe('release notes 1.8', () => {
+describe('release notes 2.0', () => {
   it('includes the documented changes for the current version', () => {
-    expect(APP_INFO.version).toBe('1.8');
-    expect(RELEASE_NOTES['1.8']).toHaveLength(5);
+    expect(APP_INFO.version).toBe('2.0');
+    expect(RELEASE_NOTES[APP_INFO.version]).toHaveLength(5);
   });
 
   it('shows the popup once to an existing user upgrading from 1.7', () => {

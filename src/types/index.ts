@@ -60,6 +60,7 @@ export interface SchedulePeriod {
 }
 
 export interface UserConfig {
+  adjacentCalendars?: Record<number, UserConfig>; // Runtime only, for weeks spanning two years
   calendarYear: number;
   firstName: string;
   defaultStartTime: string;

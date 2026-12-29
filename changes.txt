@@ -1,6 +1,14 @@
 Release notes for sigma-horari
 
 
+Changes v2.0
+---------------------------------------------------------------------------------------
+- A partir del 15 de desembre pots veure el Wrapped de l’any i descarregar una targeta amb el resum.
+- Consulta i edita els anys anteriors des del selector de la capçalera.
+- Al desembre pots preparar el calendari següent sense tancar l’any actiu.
+- La còpia de seguretat inclou tots els anys i continua sent obligatòria al canvi d’any.
+- El romanent d’AP i FX inclou el detall de les sol·licituds pendents.
+
 Changes v1.8
 ---------------------------------------------------------------------------------------
 - Nou canvi d’any guiat amb còpia de seguretat obligatòria i conservació del romanent d’AP i FX.

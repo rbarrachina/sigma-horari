@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { format, startOfWeek } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ interface DayDetailDialogProps {
   config: UserConfig;
   requestedVacationDays: number;
   onClose: () => void;
-  onSave: (dayData: DayData) => void;
+  onSave: (dayData: DayData) => boolean;
 }
 
 type AbsenceType = 'cap' | 'vacances' | 'assumpte_propi' | 'flexibilitat' | 'altres';
@@ -54,11 +54,11 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
     ? Boolean(config.manualWeeklySummaries?.[format(startOfWeek(date, { weekStartsOn: 1 }), 'yyyy-MM-dd')])
     : false;
 
-  const getCalculatedEndTime = (start: string) => {
+  const getCalculatedEndTime = useCallback((start: string) => {
     if (!start) return '';
     const endHours = parseTimeToHours(start) + theoreticalHours;
     return formatHoursToTime(endHours);
-  };
+  }, [theoreticalHours]);
 
   useEffect(() => {
     if (dayData) {
@@ -84,7 +84,7 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
       const storedAbsences = getDayAbsences(dayData);
       const primaryAbsence = storedAbsences[0];
       const secondaryAbsence = storedAbsences[1];
-      setAbsenceSourceYear(primaryAbsence?.sourceYear);
+      setAbsenceSourceYear(primaryAbsence?.sourceYear === config.calendarYear ? undefined : primaryAbsence?.sourceYear);
 
       // Determine absence type from the first stored absence
       if (primaryAbsence?.type === 'vacances') {
@@ -118,7 +118,7 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
       if (secondaryAbsence && secondaryAbsence.type !== 'vacances') {
         const hours = secondaryAbsence.hours || 0;
         setSecondaryAbsenceType(secondaryAbsence.type);
-        setSecondaryAbsenceSourceYear(secondaryAbsence.sourceYear);
+        setSecondaryAbsenceSourceYear(secondaryAbsence.sourceYear === config.calendarYear ? undefined : secondaryAbsence.sourceYear);
         setSecondaryAbsenceHours(Math.floor(hours));
         setSecondaryAbsenceMinutes(Math.round((hours % 1) * 60));
         setSecondaryOtherComment(secondaryAbsence.type === 'altres' ? (secondaryAbsence.comment || '') : '');
@@ -156,7 +156,7 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
     setVacationError('');
     setApError('');
     setDateRuleError('');
-  }, [dayData, config, date]);
+  }, [dayData, config, date, getCalculatedEndTime]);
 
   if (!date) return null;
 
@@ -167,11 +167,13 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
   const secondaryAbsenceHoursDecimal = secondaryAbsenceHours + (secondaryAbsenceMinutes / 60);
   const previousFlexHours = getAbsenceHours(dayData, 'flexibilitat');
   const previousAPHours = getAbsenceHours(dayData, 'assumpte_propi');
-  const previousAPSourceYear = dayData?.absences?.find(a => a.type === 'assumpte_propi')?.sourceYear;
-  const previousFlexSourceYear = dayData?.absences?.find(a => a.type === 'flexibilitat')?.sourceYear;
+  const isPreview = date.getFullYear() > config.calendarYear;
+  const previousAPSourceYear = isPreview ? undefined : dayData?.absences?.find(a => a.type === 'assumpte_propi')?.sourceYear;
+  const previousFlexSourceYear = isPreview ? undefined : dayData?.absences?.find(a => a.type === 'flexibilitat')?.sourceYear;
   const carryover = [...(config.annualArchives || [])]
     .sort((a, b) => b.year - a.year)
-    .find(archive => isCarryoverSelectable(archive.year, date));
+    .find(archive => isCarryoverSelectable(archive.year, date, 'assumpte_propi'));
+  const flexCarryover = carryover && isCarryoverSelectable(carryover.year, date) ? carryover : undefined;
   const availableFlexHours = Math.min(
     MAX_FLEXIBILITY_HOURS,
     Math.max(0, config.flexibilityHours - config.usedFlexHours + (previousFlexSourceYear ? 0 : previousFlexHours))
@@ -183,7 +185,7 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
   const getAvailableFlexForSource = (sourceYear?: number) => sourceYear && carryover
     ? carryover.remainingFlexHours + (previousFlexSourceYear === sourceYear ? previousFlexHours : 0)
     : availableFlexHours;
-  const selectedAvailableFlexHours = getAvailableFlexForSource(absenceSourceYear);
+  const selectedAvailableFlexHours = getAvailableFlexForSource(secondaryAbsenceType === 'flexibilitat' ? secondaryAbsenceSourceYear : absenceSourceYear);
   const maxFlexHours = Math.min(theoreticalHours, selectedAvailableFlexHours);
   const maxFlexHoursInt = Math.floor(maxFlexHours);
   const maxFlexMinutes = Math.min(59, Math.round((maxFlexHours - maxFlexHoursInt) * 60));
@@ -214,7 +216,10 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
   const januaryDay = date.getDate();
   const canUseVacation = isCalendarYear;
   const canUseAP = isCalendarYear || isNextYearJanuary;
-  const isAPExceptionalPeriod = isNextYearJanuary && januaryDay > 15;
+  const isAPExceptionalPeriod = januaryDay > 15 && (
+    (absenceType === 'assumpte_propi' && (isNextYearJanuary || !!absenceSourceYear))
+    || (secondaryAbsenceType === 'assumpte_propi' && (isNextYearJanuary || !!secondaryAbsenceSourceYear))
+  );
   const canUseFlexibility = isCalendarYear || (isNextYearJanuary && januaryDay <= 15);
   const absenceChoice = (type: AbsenceType | SecondaryAbsenceType, sourceYear?: number) =>
     sourceYear ? `${type}:${sourceYear}` : type;
@@ -307,7 +312,7 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
 
     const absences = buildAbsences();
     const requestedAPAbsence = absences.find((absence) => absence.type === 'assumpte_propi');
-    if ((requestedAPAbsence?.hours || 0) > getAvailableAPForSource(requestedAPAbsence?.sourceYear)) {
+    if ((requestedAPAbsence?.hours || 0) > getAvailableAPForSource(requestedAPAbsence?.sourceYear) + 1e-8) {
       setApError('No queden prou hores d’AP disponibles.');
       return;
     }
@@ -331,13 +336,12 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
       otherComment: normalizedAbsences.find((absence) => absence.type === 'altres')?.comment,
       absences: normalizedAbsences,
     };
-    onSave(newDayData);
-    onClose();
+    if (onSave(newDayData)) onClose();
   };
 
   return (
     <Dialog open={!!date} onOpenChange={() => onClose()}>
-      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-md">
+      <DialogContent aria-describedby={undefined} className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl">
             {getDayName()}, {format(date, 'd')} de {MONTH_NAMES_CA[date.getMonth()]}
@@ -531,7 +535,7 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
                 if (v !== 'altres') {
                   setOtherComment('');
                 }
-                if (v === secondaryAbsenceType) {
+                if (nextAbsenceType === secondaryAbsenceType) {
                   setSecondaryAbsenceType('cap');
                 }
               }}>
@@ -545,15 +549,15 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
                     Assumpte propi (AP){carryover ? ` ${config.calendarYear}` : ''}
                   </SelectItem>
                   {carryover && (
-                    <SelectItem value={`assumpte_propi:${carryover.year}`} disabled={carryover.remainingAPHours <= 0}>
+                    <SelectItem value={`assumpte_propi:${carryover.year}`} disabled={getAvailableAPForSource(carryover.year) <= 0}>
                       Assumpte propi (AP) {carryover.year}
                     </SelectItem>
                   )}
                   <SelectItem value="flexibilitat" disabled={!canUseFlexibility}>
-                    Flexibilitat horària (FX){carryover ? ` ${config.calendarYear}` : ''}
+                    Flexibilitat horària (FX){flexCarryover ? ` ${config.calendarYear}` : ''}
                   </SelectItem>
-                  {carryover && (
-                    <SelectItem value={`flexibilitat:${carryover.year}`} disabled={carryover.remainingFlexHours <= 0}>
+                  {flexCarryover && (
+                    <SelectItem value={`flexibilitat:${carryover.year}`} disabled={getAvailableFlexForSource(carryover.year) <= 0}>
                       Flexibilitat horària (FX) {carryover.year}
                     </SelectItem>
                   )}
@@ -581,7 +585,7 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
             {dateRuleError && (
               <p className="text-sm text-destructive">{dateRuleError}</p>
             )}
-            {absenceType === 'assumpte_propi' && isAPExceptionalPeriod && (
+            {isAPExceptionalPeriod && (
               <p className="text-sm text-muted-foreground">
                 Del 16 al 31 de gener els AP només s’han de fer servir excepcionalment si no s’han pogut fer per necessitats del servei.
               </p>
@@ -705,7 +709,7 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
                       Assumpte propi (AP){carryover ? ` ${config.calendarYear}` : ''}
                     </SelectItem>
                     {carryover && absenceType !== 'assumpte_propi' && (
-                      <SelectItem value={`assumpte_propi:${carryover.year}`} disabled={carryover.remainingAPHours <= 0}>
+                      <SelectItem value={`assumpte_propi:${carryover.year}`} disabled={getAvailableAPForSource(carryover.year) <= 0}>
                         Assumpte propi (AP) {carryover.year}
                       </SelectItem>
                     )}
@@ -713,10 +717,10 @@ export function DayDetailDialog({ date, dayData, config, requestedVacationDays, 
                       value="flexibilitat"
                       disabled={!canUseFlexibility || absenceType === 'flexibilitat'}
                     >
-                      Flexibilitat horària (FX){carryover ? ` ${config.calendarYear}` : ''}
+                      Flexibilitat horària (FX){flexCarryover ? ` ${config.calendarYear}` : ''}
                     </SelectItem>
-                    {carryover && absenceType !== 'flexibilitat' && (
-                      <SelectItem value={`flexibilitat:${carryover.year}`} disabled={carryover.remainingFlexHours <= 0}>
+                    {flexCarryover && absenceType !== 'flexibilitat' && (
+                      <SelectItem value={`flexibilitat:${carryover.year}`} disabled={getAvailableFlexForSource(carryover.year) <= 0}>
                         Flexibilitat horària (FX) {carryover.year}
                       </SelectItem>
                     )}

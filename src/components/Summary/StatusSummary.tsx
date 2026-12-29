@@ -18,9 +18,10 @@ interface StatusSummaryProps {
   variant?: 'default' | 'compact';
   onConfigUpdate?: (config: UserConfig) => void;
   displayedDate?: Date;
+  onOpenDay?: (date: Date) => void;
 }
 
-export function StatusSummary({ config, daysData, variant = 'default', onConfigUpdate, displayedDate }: StatusSummaryProps) {
+export function StatusSummary({ config, daysData, variant = 'default', onConfigUpdate, displayedDate, onOpenDay }: StatusSummaryProps) {
   const [vacationDialogOpen, setVacationDialogOpen] = useState(false);
   const [apDialogOpen, setApDialogOpen] = useState(false);
   const [flexDialogOpen, setFlexDialogOpen] = useState(false);
@@ -48,10 +49,7 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
     getDayAbsences(day).map((absence) => ({ day, absence }))
   );
   const currentAbsenceEntries = absenceEntries.filter(({ absence, day }) => {
-    const parsed = parseISO(day.date);
-    const isCurrentRange = parsed.getFullYear() === config.calendarYear
-      || (parsed.getFullYear() === config.calendarYear + 1 && parsed.getMonth() === 0);
-    return isCurrentRange && !absence.sourceYear;
+    return (absence.sourceYear ?? Number(day.date.slice(0, 4))) === config.calendarYear;
   });
   const vacationEntries = currentAbsenceEntries.filter(({ absence }) => absence.type === 'vacances');
   const apEntries = currentAbsenceEntries.filter(({ absence }) => absence.type === 'assumpte_propi');
@@ -181,7 +179,7 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
 
   const vacationDialog = (
     <Dialog open={vacationDialogOpen} onOpenChange={setVacationDialogOpen}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Vacances</DialogTitle>
         </DialogHeader>
@@ -229,7 +227,7 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
   );
   const apDialog = (
     <Dialog open={apDialogOpen} onOpenChange={setApDialogOpen}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Assumptes propis</DialogTitle>
         </DialogHeader>
@@ -277,7 +275,7 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
   );
   const flexDialog = (
     <Dialog open={flexDialogOpen} onOpenChange={setFlexDialogOpen}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Flexibilitat horària</DialogTitle>
         </DialogHeader>
@@ -329,7 +327,7 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
   );
   const otherDialog = (
     <Dialog open={otherDialogOpen} onOpenChange={handleOtherDialogOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Altres</DialogTitle>
         </DialogHeader>
@@ -378,9 +376,14 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
       )}
     </div>
   );
+  const pending = absenceEntries.filter(({ day, absence }) => visibleCarryover &&
+    (absence.sourceYear ?? Number(day.date.slice(0, 4))) === visibleCarryover.year &&
+    absence.requestStatus === 'pendent' && ['assumpte_propi', 'flexibilitat'].includes(absence.type));
+  const pendingHours = (type: string) => pending.reduce((sum, { absence }) =>
+    sum + (absence.type === type ? absence.hours || 0 : 0), 0);
   const carryoverDialog = visibleCarryover ? (
     <Dialog open={carryoverDialogOpen} onOpenChange={setCarryoverDialogOpen}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent aria-describedby={undefined} className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <History className="h-5 w-5 text-amber-600" />
@@ -390,17 +393,30 @@ export function StatusSummary({ config, daysData, variant = 'default', onConfigU
         <div className="space-y-4 text-sm">
           <div className="rounded-lg border p-3">
             <p className="font-semibold">Assumptes propis (AP)</p>
-            <p className="text-muted-foreground">Traspassades: {formatDuration(visibleCarryover.transferredAPHours)}</p>
-            <p className="text-muted-foreground">Gastades: {formatDuration(visibleCarryover.transferredAPHours - visibleCarryover.remainingAPHours)}</p>
+            <p>Total anual · {formatDuration(visibleCarryover.totalAPHours)}</p>
+            <p>Aprovades · {formatDuration(visibleCarryover.usedAPHours - pendingHours('assumpte_propi'))}</p>
+            <p>Pendents · {formatDuration(pendingHours('assumpte_propi'))}</p>
             <p className="font-medium">Disponibles: {formatDuration(visibleCarryover.remainingAPHours)}</p>
           </div>
           <div className="rounded-lg border p-3">
             <p className="font-semibold">Flexibilitat horària (FX)</p>
-            <p className="text-muted-foreground">Traspassades: {formatDuration(visibleCarryover.transferredFlexHours)}</p>
-            <p className="text-muted-foreground">Gastades: {formatDuration(visibleCarryover.transferredFlexHours - visibleCarryover.remainingFlexHours)}</p>
+            <p>Total anual · {formatDuration(visibleCarryover.totalFlexHours)}</p>
+            <p>Aprovades · {formatDuration(visibleCarryover.usedFlexHours - pendingHours('flexibilitat'))}</p>
+            <p>Pendents · {formatDuration(pendingHours('flexibilitat'))}</p>
             <p className="font-medium">Disponibles: {formatDuration(visibleCarryover.remainingFlexHours)}</p>
           </div>
-          <p className="text-xs text-muted-foreground">Es poden imputar a dies de l’1 al 15 de gener.</p>
+          {pending.length > 0 && <div>
+            <p className="font-medium">Sol·licituds pendents</p>
+            {pending.map(({ day, absence }) => (
+              <Button key={day.date + absence.type} variant="link" className="block h-auto px-0 py-1" onClick={() => {
+                setCarryoverDialogOpen(false);
+                onOpenDay?.(parseISO(day.date));
+              }}>
+                {format(parseISO(day.date), 'dd/MM/yyyy')} · {absence.type === 'flexibilitat' ? 'FX' : 'AP'} · {formatDuration(absence.hours || 0)}
+              </Button>
+            ))}
+          </div>}
+          <p className="text-xs text-muted-foreground">AP i FX fins al 15 de gener. Excepcionalment, AP fins al 31 per necessitats del servei.</p>
         </div>
         <DialogFooter><Button onClick={() => setCarryoverDialogOpen(false)}>Tancar</Button></DialogFooter>
       </DialogContent>
