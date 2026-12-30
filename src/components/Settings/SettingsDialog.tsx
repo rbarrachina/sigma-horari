@@ -13,6 +13,7 @@ import { APP_INFO, DAYS_OF_WEEK, DAY_NAMES_CA, MONTH_NAMES_CA, SCHEDULE_HOURS } 
 import { format, parseISO, eachDayOfInterval, isWithinInterval, endOfMonth } from 'date-fns';
 import { exportAllData, importAllData, resetAllData } from '@/lib/storage';
 import { safeValidateExportData, MAX_IMPORT_FILE_SIZE } from '@/lib/validation';
+import { HolidayComparison } from './HolidayComparison';
 import { toast } from 'sonner';
 
 const ONBOARDING_TABS = {
@@ -161,20 +162,21 @@ export function SettingsDialog({
   const yearBounds = getYearBounds(localConfig.calendarYear);
   const holidayBounds = getHolidayBounds(localConfig.calendarYear);
 
-  const handleSave = () => {
+  const handleSave = (holidays = localConfig.holidays) => {
     if (!scheduleValidation.isValid) {
       toast.error(`Falten ${scheduleValidation.missingDays} dies per definir`);
-      return;
+      return false;
     }
-    if (!onSave({ ...localConfig, schedulePeriods: sortedSchedulePeriods })) return;
+    if (!onSave({ ...localConfig, holidays, schedulePeriods: sortedSchedulePeriods })) return false;
     if (isOnboarding) {
       if (onboardingStep < 3) {
         onOnboardingStepChange?.(onboardingStep + 1);
-        return;
+        return false;
       }
       onOnboardingStepChange?.(0);
     }
     onClose();
+    return true;
   };
 
   const updateWeeklyConfig = (day: keyof typeof localConfig.weeklyConfig, value: DayType) => {
@@ -599,6 +601,14 @@ export function SettingsDialog({
 
           {(!isOnboarding || onboardingStep >= 3) && (
             <TabsContent value="holidays" className="space-y-4 pt-4">
+              {localConfig.calendarYear === 2027 && (
+                <HolidayComparison
+                  previous={config.adjacentCalendars?.[2026]?.holidays}
+                  current={localConfig.holidays}
+                  valid={scheduleValidation.isValid}
+                  onApply={handleSave}
+                />
+              )}
               <div className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
                 Revisa les dates amb les fonts oficials:{' '}
                 <a className="font-medium text-primary underline-offset-4 hover:underline" href="https://treball.gencat.cat/ca/ambits/relacions_laborals/ci/calendari_laboral/" target="_blank" rel="noreferrer">
@@ -781,7 +791,7 @@ export function SettingsDialog({
               Cancel·lar
             </Button>
           )}
-          <Button onClick={handleSave} disabled={!scheduleValidation.isValid}>
+          <Button onClick={() => handleSave()} disabled={!scheduleValidation.isValid}>
             {isOnboarding ? (onboardingStep < 3 ? 'Desar i continuar' : 'Desar i finalitzar') : 'Desar canvis'}
           </Button>
         </DialogFooter>
