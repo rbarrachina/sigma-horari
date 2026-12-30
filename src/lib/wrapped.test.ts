@@ -23,6 +23,7 @@ describe('Wrapped', () => {
   it('counts both shifts once, excluding permission hours, holidays, weekends and future dates', () => {
     const data = record(day('2026-01-01'),day('2026-12-26'),day('2026-12-30'),day('2027-01-04'),
       { ...day('2026-12-29'), absences:[{type:'assumpte_propi',hours:1,requestStatus:'pendent'}] });
+    expect(wrappedStats(config,data,today).cells.filter(c => c.worked).map(c => c.date)).toEqual(["2026-12-29"]);
     expect(wrappedStats(config,data,today)).toMatchObject({
       provisional:true,total:435,count:1,earliest:'07:30',latest:'15:45',earlyDay:1,office:1,
     });
