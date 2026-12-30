@@ -4,79 +4,56 @@
 }
 .wr-trigger svg {color:#dcff55; animation:wr-spin 9s linear infinite}
 .wr[role=dialog] {
-  width:100%; max-width:none; height:100dvh; border:0; border-radius:0; padding:0;
-  grid-template-rows:auto auto minmax(0,1fr) auto; gap:0; overflow:hidden;
-  color:var(--ink); background:var(--base); transition:color .35s, background-color .35s;
-  font-family:Arial, sans-serif; --gutter:clamp(20px,5vw,110px);
+  max-width:none; height:100dvh; padding:0; border:0; border-radius:0; overflow:hidden;
+  grid-template-rows:auto auto minmax(0,1fr) auto; gap:0; isolation:isolate;
+  background:#15112f; color:#fff4db; font:700 16px 'Courier New',monospace;
 }
-.wr header,.wr footer {display:flex; align-items:center; gap:12px; padding:20px var(--gutter)}
-.wr header {padding-right:70px; flex-wrap:wrap; gap:4px 16px}
-.wr header h2 {font-size:20px; font-weight:900; letter-spacing:-.05em}
-.wr header span,.wr footer span {font:600 13px monospace}
-.wr footer span {margin-right:auto}
-.wr button {display:inline-flex; gap:8px; align-items:center; justify-content:center; border-radius:40px; min-width:46px; height:46px; padding:0 12px; border:1px solid currentColor; font-weight:bold}
-.wr button:hover,.wr .wr-download,.wr footer button:last-child {color:var(--base); background:var(--ink); border-color:var(--ink)}
-.wr button:disabled {opacity:.25}
-.wr button:focus-visible {outline:3px solid var(--pop);outline-offset:3px}
-.wr>button {top:12px; right:14px; opacity:1}
-.wr .wr-download {margin-top:22px; padding-inline:20px}
-.wr-track {display:flex; gap:5px; margin:0 var(--gutter)}
-.wr-track div {height:4px; background:color-mix(in srgb,var(--ink) 24%,transparent); flex:1}
-.wr-track i {display:block; background:var(--ink); height:100%; transform-origin:left}
-.wr-progress {animation:wr-time 10s linear forwards}
-.wr main {display:grid; grid-template-columns:1fr 1fr; gap:4vw; overflow:auto; align-items:center; padding:28px var(--gutter)}
-.wr section,.wr figure {min-width:0; animation:wr-enter .54s cubic-bezier(.15,.7,.25,1) both}
-.wr .wr-label {display:flex; align-items:center; gap:10px; text-transform:uppercase; font-weight:bold; font-size:clamp(12px,1.3vw,20px); letter-spacing:.12em}
-.wr main h2 {font-size:clamp(54px,7vw,144px); line-height:.97; letter-spacing:-.075em; font-weight:1000; margin:24px 0; text-wrap:balance; overflow-wrap:anywhere}
-.wr main .wr-year {font-size:16vw; letter-spacing:-.095em}
-.wr p {max-width:37ch; font-size:clamp(17px,1.55vw,28px); line-height:1.35; overflow-wrap:anywhere}
-.wr figure {display:grid; place-items:center; animation-delay:.1s}
-.wr-dial,.wr-emblem,.wr-ring {width:min(100%,63dvh); aspect-ratio:1}
-.wr-spin {animation:wr-spin 40s linear infinite}
-.wr-emblem,.wr-ring {display:grid; place-items:center}
-.wr-emblem>* {grid-area:1/1}
-.wr-emblem strong,.wr-ring strong {display:grid; place-content:center; text-align:center; background:var(--base); border-radius:100%; width:66%; aspect-ratio:1; font-size:min(4vw,6dvh); letter-spacing:-.07em; z-index:1}
-.wr-ring {border-radius:100%; background:conic-gradient(var(--ink) var(--share),var(--pop) 0); animation:wr-turn 1s ease-out}
-.wr-ring small {font-size:.46em;letter-spacing:normal}
-.wr-bars {width:100%; height:min(50vh,35vw); display:flex; gap:1.3%; font-size:clamp(12px,1.3vw,20px); text-align:center}
-.wr-bars div {flex:1; display:flex; flex-direction:column; justify-content:end; gap:6px}
-.wr-bars i,.wr-battery div {display:block; transform-origin:bottom; animation:wr-rise .78s ease-out both; border-radius:20px}
-.wr-battery {position:relative; border:7px solid; border-radius:30px; width:56%; height:min(52vh,38vw); display:flex; align-items:center; justify-content:center; flex-direction:column}
-.wr-battery:before {content:''; position:absolute; top:-23px; width:38%; height:16px; background:currentColor; border-radius:6px 6px 0 0}
-.wr-battery div {position:absolute; bottom:0; width:100%; background:var(--pop); z-index:-1}
-.wr-battery b {font-size:min(6vw,9vh); letter-spacing:-.08em}
-.wr-map,.wr-card {width:100%}
-.wr-months {display:grid; grid-template-columns:repeat(4,1fr); gap:12px; font-size:13px}
-.wr-cells {display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-top:5px}
-.wr-cells i,.wr-key i {aspect-ratio:1; border-radius:25%; animation:wr-enter .32s both}
-.wr-key {display:flex; flex-wrap:wrap; gap:4px 14px; color:white; margin-top:16px; font-size:12px}
-.wr-key i {display:inline-block; width:10px; margin-right:5px}
-.wr-card {padding:clamp(18px,3vw,42px); background:var(--pop); color:var(--base); border-radius:32px; transform:rotate(-2deg)}
-.wr-card div {display:flex; justify-content:space-between; gap:10px; padding:1em 0; font-size:clamp(14px,1.5vw,26px)}
-.wr-card div+div {border-top:1px solid}
-.wr-card b {white-space:nowrap}
-.wr[data-paused=true] .wr-progress,.wr[data-paused=true] .wr-spin {animation-play-state:paused}
+.wr canvas {image-rendering:pixelated}
+.wr-sky {position:absolute; right:0; bottom:0; width:100%; height:100%; z-index:-2}
+.wr:before {content:''; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg,#15112ff7,#15112fc7 29%,transparent 61%),linear-gradient(0deg,#100c26,transparent 17%)}
+.wr header,.wr footer {display:flex; align-items:center; gap:12px; margin:0 5vw; padding:3dvh 0; letter-spacing:1px}
+.wr header {justify-content:space-between; padding-right:34px; font-size:clamp(12px,1.35vw,22px)}
+.wr header h2 {color:#ffd781; font:inherit; text-transform:uppercase}
+.wr header span {font-size:.85em}
+.wr-track {display:flex; margin:0 5vw; gap:4px}
+.wr-track div {background:#61537f; height:5px; flex:1}
+.wr-track i {display:block; background:#75e8cc; height:100%; transform-origin:left}
+.wr-progress {animation:wr-time 10s linear forwards; background:#ffe5a0!important}
+.wr[data-paused=true] .wr-progress {animation-play-state:paused}
 @keyframes wr-time {from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes wr-spin {to{transform:rotate(360deg)}}
-@keyframes wr-enter {from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-@keyframes wr-rise {from{transform:scaleY(0)}to{transform:scaleY(1)}}
-@keyframes wr-turn {from{transform:rotate(-110deg) scale(.8)}}
-@media(max-width:740px) {
-  .wr main {grid-template-columns:1fr; gap:24px; padding-block:20px; align-content:safe center}
-  .wr main h2 {font-size:clamp(40px,12vw,76px); margin:14px 0}
-  .wr main .wr-year {font-size:33vw}
-  .wr header,.wr footer {padding-block:14px}
-  .wr footer {padding-bottom:max(14px,env(safe-area-inset-bottom))}
-  .wr-dial,.wr-ring,.wr-emblem {width:min(85%,36dvh)}
-  .wr-emblem strong,.wr-ring strong {font-size:7vw}
-  .wr-bars {height:29dvh}
-  .wr-battery {height:25dvh; margin-top:22px}
-  .wr-battery b {font-size:10vw}
-  .wr-card div {padding:.68em 0}
-  .wr-months {gap:6px}
-  .wr-map {max-width:400px}
+.wr main {display:grid; overflow:auto; margin:0 5vw; width:44%; align-items:safe center}
+.wr section {padding:2dvh 0}
+.wr-label {display:inline-block; background:#76efd2; color:#15132f; padding:7px 12px; box-shadow:4px 4px #251435; letter-spacing:1px; font-size:clamp(12px,1.1vw,19px); text-transform:uppercase}
+.wr main h2 {margin:3dvh 0 2dvh}
+.wr main canvas {display:block; width:100%; max-height:23dvh; object-fit:contain; object-position:left}
+.wr p {font-size:clamp(18px,1.8vw,32px); line-height:1.32; text-shadow:2px 2px #2c1943; text-wrap:pretty; overflow-wrap:anywhere}
+.wr .wr-detail {color:#ffd98e; font-size:clamp(14px,1.12vw,22px); margin-top:1.5dvh}
+.wr footer span {margin-right:auto; white-space:nowrap; font-size:14px}
+.wr :is(main,footer) button {display:flex; align-items:center; gap:6px; border:3px solid #21152f; box-shadow:0 4px #856486,inset 0 -4px #bfb0c1; padding:10px 14px 12px; background:#ffefd3; color:#25173e; font:inherit}
+.wr :is(main,footer) button:last-child {background:#ffcf74; box-shadow:0 4px #a35058,inset 0 -4px #ef8956}
+.wr .wr-download {margin-top:2dvh}
+.wr button:hover {filter:brightness(1.13)}
+.wr button:disabled {opacity:.45}
+.wr button:focus-visible {outline:3px solid #6affec}
+@media(max-aspect-ratio:6/5) {
+  .wr-sky {height:59%; width:145%; max-width:none; right:-6%}
+  .wr:before {background:linear-gradient(#15112f 41%,transparent 56%),linear-gradient(0deg,#100c26,transparent 12%)}
+  .wr main {width:90%; align-self:start; max-height:46dvh}
+  .wr main canvas {width:78%; max-height:12dvh}
+  .wr main h2 {margin:1.5dvh 0}
+  .wr header,.wr footer {padding-block:2.5dvh; gap:5px}
+  .wr p {font-size:clamp(15px,2.4dvh,24px)}
+  .wr .wr-detail {font-size:14px; margin-top:1dvh}
+  .wr :is(main,footer) button {padding:7px 9px 9px; font-size:14px}
 }
-@media(prefers-reduced-motion:reduce) {
-  .wr *:not(.wr-progress),.wr-trigger svg {animation:none!important; transition:none!important}
-  .wr[role=dialog] {transition:none!important}
+@media(max-width:500px) {
+  .wr-sky {width:181%; right:-7%}
 }
+@media(max-height:650px) {
+  .wr .wr-detail {font-size:12px}
+  .wr p {font-size:16px}
+  .wr section {padding:1dvh 0}
+}
+@media(prefers-reduced-motion:reduce) {.wr-trigger svg {animation:none}}

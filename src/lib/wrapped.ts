@@ -19,7 +19,7 @@ export function wrappedStats(config: UserConfig, days: Record<string, DayData>, 
   const early = Array<number>(5).fill(0);
   const starts = new Map<string, number>();
   const weeks = new Map<string, number>();
-  const cells: { date: string; kind: string; offset: number }[] = [];
+  const cells: { date: string; kind: string; worked: boolean; offset: number }[] = [];
   const holidays = new Set(config.holidays);
   const summaries = config.manualWeeklySummaries ?? {};
   let clocked = 0, manual = 0, count = 0, remote = 0, vacation = 0, longest = 0;
@@ -40,7 +40,7 @@ export function wrappedStats(config: UserConfig, days: Record<string, DayData>, 
 
   dates.forEach((date, index) => {
     const id = key(date);
-    const cell = { date: id, kind: 'empty', offset: (date.getDay() + 6) % 7 };
+    const cell = { date: id, kind: 'empty', worked: false, offset: (date.getDay() + 6) % 7 };
     cells.push(cell);
     if (date > until) return;
     if (isWeekend(date) || holidays.has(id)) {
@@ -73,6 +73,7 @@ export function wrappedStats(config: UserConfig, days: Record<string, DayData>, 
     const start = shifts.map(([a]) => a).sort()[0];
     const end = shifts.map(([,b]) => b).sort().at(-1);
     add(date, monday, worked);
+    cell.worked = true;
     clocked += worked; count++;
     const type = getDayTypeForDate(date, config);
     if (type === 'teletreball') remote++;

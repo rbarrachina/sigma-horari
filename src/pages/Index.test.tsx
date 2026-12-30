@@ -74,8 +74,13 @@ it('opens a pending December request from January and confirms historical edits'
 
 it('plays the twelve Wrapped screens, pauses, downloads a vertical card and replays', () => {
   history.replaceState(null, '', '/?data-prova=2026-12-29');
+  const paint = vi.fn();
+  vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue({
+    fillRect:paint, save:vi.fn(), restore:vi.fn(), translate:vi.fn()
+  } as unknown as CanvasRenderingContext2D);
   render(<Index />);
   fireEvent.click(screen.getByText('Wrapped 2026'));
+  expect(paint).toHaveBeenCalled();
   expect(screen.getByText('Provisional · 29/12')).toBeVisible();
   fireEvent.click(screen.getByLabelText('Pausar'));
   expect(screen.getByLabelText('Reprendre')).toBeVisible();
@@ -84,7 +89,7 @@ it('plays the twelve Wrapped screens, pauses, downloads a vertical card and repl
   fireEvent.click(screen.getByLabelText('Anterior'));
   for (let i=0;i<11;i++) fireEvent.click(screen.getByLabelText('Següent'));
   const ctx = {fillText:vi.fn(),fillRect:vi.fn(),save:vi.fn(),restore:vi.fn(),translate:vi.fn(),
-    rotate:vi.fn(),beginPath:vi.fn(),ellipse:vi.fn(),fill:vi.fn()};
+    drawImage:vi.fn()};
   vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
   vi.spyOn(HTMLCanvasElement.prototype,'toDataURL').mockImplementation(function() {
     expect([this.width,this.height]).toEqual([1080,1920]);
